@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenCode Go 额度</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="ocp-page">
+      <header class="ocp-header">
+        <div class="ocp-heading">
+          <div class="ocp-title-row">
+            <h1 id="page-title">OpenCode Go 额度</h1>
+            <span class="ocp-status" id="status-dot" data-status="idle" title="加载中" aria-live="polite"></span>
+          </div>
+          <p class="ocp-sub" id="page-sub">5 小时 / 每周 / 每月额度与用量</p>
+        </div>
+        <div class="ocp-actions">
+          <button class="ocp-btn" id="refresh" type="button">刷新数据</button>
+        </div>
+      </header>
+
+      <p class="ocp-banner" id="message" role="alert" hidden></p>
+
+      <section class="ocp-section" id="quota-section" aria-labelledby="quota-title">
+        <div class="ocp-section-head">
+          <h2 id="quota-title">额度窗口</h2>
+          <span class="ocp-muted" id="updated">尚未更新</span>
+        </div>
+        <div class="ocp-list" id="windows" aria-live="polite"></div>
+      </section>
+
+      <section class="ocp-section" id="export-section" aria-labelledby="export-title">
+        <div class="ocp-section-head">
+          <h2 id="export-title">用量概览</h2>
+          <div class="ocp-seg" id="range-switch" role="group" aria-label="统计范围"></div>
+        </div>
+        <div id="export-body">
+          <div class="ocp-stats" id="stats"></div>
+          <div class="ocp-grid-2">
+            <div class="ocp-panel">
+              <div class="ocp-panel-head">
+                <h3>每日用量</h3>
+                <span class="ocp-muted" id="chart-meta"></span>
+              </div>
+              <div class="ocp-chart" id="chart"></div>
+            </div>
+            <div class="ocp-panel">
+              <div class="ocp-panel-head">
+                <h3>模型用量 Top</h3>
+                <span class="ocp-muted" id="top-meta"></span>
+              </div>
+              <div class="ocp-top" id="top-models"></div>
+            </div>
+          </div>
+        </div>
+        <p class="ocp-empty" id="export-empty" hidden></p>
+        <p class="ocp-footnote" id="export-footnote">
+          按 UTC 日期统计；用量导出数据可能滞后约 1 分钟。Top 模型默认按成本排序，成本为 0 时按请求数排序。
+        </p>
+      </section>
+
+      <section class="ocp-section" id="warnings-section" hidden>
+        <div class="ocp-panel ocp-warnings" id="warnings"></div>
+      </section>
+
+      <footer class="ocp-footer">
+        <span class="ocp-muted" id="footer-note">数据来自 OpenCode 官方接口，不含 API Key</span>
+        <a class="ocp-link" href="https://opencode.ai/console/go" target="_blank" rel="noopener noreferrer">OpenCode Console ↗</a>
+      </footer>
+      <p class="ocp-hint">
+        单模型"预计可调用次数"、账户余额与发票仅 OpenCode Console 可见；本页展示官方公开 API 可获取的
+        额度窗口与近 7/30 天用量。
+      </p>
+    </main>
+    <noscript>
+      <p class="ocp-noscript">此页面需要启用 JavaScript 才能显示额度信息。</p>
+    </noscript>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

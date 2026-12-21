@@ -1,0 +1,24 @@
+name: astrbot_plugin_opencode_go_dashboard
+display_name: OpenCode Go 额度看板
+short_desc: 在 AstrBot WebUI 查看 OpenCode Go 的 5 小时 / 每周 / 每月额度与近 7/30 天用量。
+desc: |-
+  OpenCode Go 额度看板（仅看板）：适配 AstrBot 4.30.5+ 原生 OpenCode Go 提供商，自动复用其 API Key，
+  在 WebUI 展示 5 小时 / 每周 / 每月额度窗口与近 7/30 天用量成本，并提供 /ocusage 命令。
+  插件不注册任何提供商适配器、不导入或同步模型；旧版插件创建的 Go/Zen 提供商行会在首次加载时自动清理。
+author: lujih
+version: "0.5.1"
+category: utility
+astrbot_version: ">=4.30.5,<5"
+tags:
+  - OpenCode
+  - OpenCode Go
+  - 额度看板
+  - 用量统计
+  - Dashboard
+repo: "https://github.com/lujih/astrbot_plugin_opencode_go_dashboard"
+views:
+  - name: usage
+    target: plugin_page
+    title: OpenCode Go 额度
+    description: 查看 OpenCode Go 额度窗口及近 7/30 天用量与成本
+    icon: views/usage/icon.svg

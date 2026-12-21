@@ -1,0 +1,66 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: unit (host independent, py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install --disable-pip-version-check ruff pytest
+      - name: ruff check
+        run: ruff check .
+      - name: ruff format check
+        run: ruff format --check .
+      - name: view script syntax
+        run: node --check views/usage/app.js
+      - name: core tests
+        run: python -m pytest tests/test_core.py
+
+  integration:
+    name: integration (AstrBot ${{ matrix.astrbot }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # v4.30.5 is the lowest supported release (native OpenCode Go provider);
+        # master catches API drift.
+        astrbot: [v4.30.5, master]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: astrbot_plugin_opencode_go_dashboard
+      - uses: actions/checkout@v4
+        with:
+          repository: AstrBotDevs/AstrBot
+          ref: ${{ matrix.astrbot }}
+          path: AstrBot
+      - uses: actions/setup-python@v5
+        with:
+          # AstrBot 4.30.x requires-python >= 3.12 (PEP 695 syntax in core).
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: AstrBot/requirements.txt
+      - name: install AstrBot dependencies
+        run: pip install --disable-pip-version-check -r AstrBot/requirements.txt
+      - name: install test tooling
+        run: pip install --disable-pip-version-check pytest
+      - name: integration tests
+        working-directory: astrbot_plugin_opencode_go_dashboard
+        env:
+          PYTHONPATH: ${{ github.workspace }}/AstrBot:${{ github.workspace }}
+        run: python -m pytest tests
