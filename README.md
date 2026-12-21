@@ -13,7 +13,7 @@
 > 环境要求：AstrBot `>=4.30.5,<5`（原生 OpenCode Go 提供商已内置；`httpx>=0.28,<1` 自动安装）与有效的 OpenCode Console API Key。
 
 1. **配置原生提供商**：AstrBot WebUI →「模型提供商」→ 添加 **OpenCode Go** 来源并填写 API Key（可选同时添加 OpenCode Go Embedding / System One）。
-2. **安装插件**：在插件页上传 `astrbot_plugin_opencode_go_dashboard-v0.5.1.zip`，无需在插件里重复填 Key。
+2. **安装插件**：在插件页上传 `astrbot_plugin_opencode_go_dashboard-v0.5.2.zip`，无需在插件里重复填 Key。
 3. **打开看板**：WebUI → 插件 → 打开 **OpenCode Go 额度看板** 详情页，点击视图 **「OpenCode Go 额度」**（也可从侧栏扩展功能进入）。
 
 > 如果暂时不想配置原生提供商、只看额度：可在插件配置的 `api_key` 单独填入 Go API Key 作为覆盖。但它不会让 AstrBot 获得 Go 模型推理能力（那需要原生提供商）。
@@ -95,7 +95,7 @@ AstrBot 4.30+ 的插件可视化视图规范下，插件自带一个独立页面
   OpenCode Zen 接入不再支持。
 - 若自动清理失败（日志出现 `legacy cleanup failed` 或 `could not delete legacy provider`），可手动删除
   「模型提供商」里的旧 `OpenCode Go` / `OpenCode Zen` 来源后重启。
-- `astrbot_version` 要求 `>=4.30.5,<5`：AstrBot 4.30.4 及以下不会加载 0.5.1，可继续使用旧版插件。
+- `astrbot_version` 要求 `>=4.30.5,<5`：AstrBot 4.30.4 及以下不会加载 0.5.2，可继续使用旧版插件。
 - 旧版 `/ocsetup` 命令已移除。
 - 插件改名后 AstrBot 会把它视为新插件：请先禁用/卸载旧版，再安装本版；旧数据目录会在首次加载时清理。
 

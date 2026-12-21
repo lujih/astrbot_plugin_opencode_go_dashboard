@@ -2,6 +2,14 @@
 
 All notable changes to this plugin are documented here.
 
+## [0.5.2] - 2026-12-21
+
+### Changed
+
+- **图标重置**：`views/usage/icon.svg` 改为「三行额度进度」图形（三条不同长度的进度条，
+  对应 5 小时 / 每周 / 每月窗口）；`logo.png` 由同一 SVG 导出 256×256，插件卡与视图图标保持一致。
+- 版本号提升到 `0.5.2`。
+
 ## [0.5.1] - 2026-12-21
 
 全面审查与清理（无新增功能）。

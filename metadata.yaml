@@ -6,7 +6,7 @@ desc: |-
   在 WebUI 展示 5 小时 / 每周 / 每月额度窗口与近 7/30 天用量成本，并提供 /ocusage 命令。
   插件不注册任何提供商适配器、不导入或同步模型；旧版插件创建的 Go/Zen 提供商行会在首次加载时自动清理。
 author: lujih
-version: "0.5.1"
+version: "0.5.2"
 category: utility
 astrbot_version: ">=4.30.5,<5"
 tags:
