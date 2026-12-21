@@ -3,6 +3,7 @@
     "type": "string",
     "description": "OpenCode API Key（可选覆盖）",
     "hint": "留空时自动使用 AstrBot「模型提供商」中原生 OpenCode Go 来源的 API Key；填写后看板与 /ocusage 优先使用此 Key。不要通过群消息发送；AstrBot 仅遮罩显示，磁盘上仍是明文。看板的「用量概览」需要所有者或管理员个人 Key，或带 Usage 读取权限的 service account Key。",
+    "obvious_hint": true,
     "secret": true,
     "default": ""
   }

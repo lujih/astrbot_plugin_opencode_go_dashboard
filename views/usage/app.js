@@ -530,24 +530,10 @@ async function load(force) {
   }
 }
 
-function applyTheme(context) {
-  const root = document.documentElement;
-  if (context && typeof context.isDark === "boolean") {
-    root.dataset.theme = context.isDark ? "dark" : "light";
-  }
-  const colors = (context && context.themeColors) || {};
-  const mapping = {
-    "--ocp-bg": colors.background,
-    "--ocp-surface": colors.surface,
-    "--ocp-text": colors["on-surface"],
-    "--ocp-muted": colors.secondaryText,
-    "--ocp-border": colors.border,
-    "--ocp-primary": colors.primary,
-    "--ocp-danger": colors.error,
-  };
-  for (const [name, value] of Object.entries(mapping)) {
-    if (typeof value === "string" && value.trim()) root.style.setProperty(name, value);
-  }
+function applyContext(context) {
+  if (!context || !context.pageTitle) return;
+  els.title.textContent = context.pageTitle;
+  document.title = context.pageTitle;
 }
 
 function bindSwitches() {
@@ -566,7 +552,6 @@ async function init() {
 
   if (MOCK_MODE) {
     els.sub.textContent = "本地预览（mock 数据）· 5 小时 / 每周 / 每月额度与用量";
-    applyTheme({ isDark: true });
   } else if (!bridge) {
     setStatus("error");
     showBanner("无法连接到 AstrBot 页面桥接，请从 WebUI 插件页打开此视图（本地预览请显式加 ?mock=1）。");
@@ -574,11 +559,8 @@ async function init() {
   } else {
     try {
       const context = await bridge.ready();
-      applyTheme(context);
-      if (context && context.pageTitle) {
-        els.title.textContent = context.pageTitle;
-        document.title = context.pageTitle;
-      }
+      applyContext(context);
+      if (typeof bridge.onContext === "function") bridge.onContext(applyContext);
     } catch (err) {
       setStatus("error");
       showBanner("无法连接到 AstrBot 页面桥接，请从 WebUI 插件页打开此视图。");

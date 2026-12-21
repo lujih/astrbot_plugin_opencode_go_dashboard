@@ -18,7 +18,7 @@ from collections.abc import Mapping
 from datetime import date, datetime, timedelta, timezone
 
 PLUGIN_NAME = "astrbot_plugin_opencode_go_dashboard"
-PLUGIN_VERSION = "0.5.2"
+PLUGIN_VERSION = "0.5.3"
 USER_AGENT = f"astrbot-opencode-go-dashboard/{PLUGIN_VERSION}"
 
 #: Upstream endpoints used by the dashboard and /ocusage.

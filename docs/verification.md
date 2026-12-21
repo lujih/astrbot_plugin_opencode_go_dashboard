@@ -1,6 +1,6 @@
-# 验证记录（v0.5.2 · 仅额度看板）
+# 验证记录（v0.5.3 · 仅额度看板）
 
-记录 0.5.2（图标重置）与 0.5.1（对 0.5.0 的全面审查与清理）的验证范围与结果。0.5.0 的更名与看板定位见
+记录 0.5.3（AstrBot 插件文档规范适配）、0.5.2（图标重置）与 0.5.1（对 0.5.0 的全面审查与清理）的验证范围与结果。0.5.0 的更名与看板定位见
 [CHANGELOG](../CHANGELOG.md)。本轮已与上游切割、重建为独立仓库并发布到 GitHub；原 PR #2 已关闭（2026-12-17）。
 
 ## 1. 变更范围
@@ -11,6 +11,7 @@
 | `main.py` | 类名改为 `OpenCodeGoDashboardPlugin`，日志前缀统一为 `OpenCode Go Dashboard:`；删除 `_budgets_error`；JSON / CSV 共用流式读取并执行大小上限；`_get` 显式接收固定 Key；旧数据目录清理后按需 `rmdir` |
 | `views/usage/*` | 删除未使用的 CSS `.ocp-chart-max` 与 mock 中未使用的模型展示名；状态文案去掉“预算”；图表柱补 `color-mix` 回退 |
 | 图标 | `views/usage/icon.svg` 改为三行额度进度；`logo.png` 由同一 SVG 导出 256×256；其余候选草稿已清理 |
+| AstrBot 规范 | 视图改用 `--astrbot-color-*` 主题 tokens 与 `bridge.onContext`；存储路径改用 `get_astrbot_data_path()`；metadata 补 `social_link`/`links`；配置 hint 加 `obvious_hint`；新增 `.gitattributes` |
 | `tests/*` | 删除 `_budget_rows` 与未使用的 `hot` 参数；更新账户载荷、窗口标签、缓存竞态断言；新增 JSON 响应超限与旧目录清理断言 |
 | 配置 / CI | `metadata.yaml` 的 `author` 改为 lujih、`repo` 指向新仓库；`pyproject.toml` 移除无效的 ruff 排除/忽略项；CI 集成任务去掉重复的 ruff |
 | 仓库 | 本地目录改为 `astrbot_plugin_opencode_go_dashboard`，旧 git 历史备份为 bundle 后重建为独立仓库（`main` 分支），不再保留上游 remote |

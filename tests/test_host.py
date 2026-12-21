@@ -948,10 +948,11 @@ class HostTest(unittest.IsolatedAsyncioTestCase):
         ]
         plugin, _, _ = _make_plugin(manager, dict(BASE_CONF))
         with tempfile.TemporaryDirectory() as tmp:
-            data_dir = pathlib.Path(tmp)
+            data_dir = pathlib.Path(tmp) / "plugin_data" / "astrbot_plugin_opencode_go_dashboard"
+            data_dir.mkdir(parents=True)
             state_file = data_dir / "native-models.json"
             state_file.write_text("{}", encoding="utf-8")
-            with patch.object(plugin_main.StarTools, "get_data_dir", return_value=data_dir):
+            with patch.object(plugin_main, "get_astrbot_data_path", return_value=tmp):
                 await plugin.initialize()
             self.assertFalse(state_file.exists())
         self.assertEqual([s["id"] for s in astrbot_config["provider_sources"]], ["opencode-go"])
@@ -967,7 +968,7 @@ class HostTest(unittest.IsolatedAsyncioTestCase):
             root = pathlib.Path(tmp)
 
             def data_dir(name):
-                path = root / name
+                path = root / "plugin_data" / name
                 path.mkdir(parents=True, exist_ok=True)
                 return path
 
@@ -977,13 +978,14 @@ class HostTest(unittest.IsolatedAsyncioTestCase):
             ]
             for state in state_files:
                 state.write_text("{}", encoding="utf-8")
-            with patch.object(plugin_main.StarTools, "get_data_dir", side_effect=data_dir):
+            with patch.object(plugin_main, "get_astrbot_data_path", return_value=tmp):
                 await plugin.initialize()
             self.assertEqual([state.exists() for state in state_files], [False, False])
-            # get_data_dir() may create the directory: the empty legacy one is
-            # removed again, the current plugin directory is kept.
-            self.assertFalse((root / "astrbot_plugin_opencode_provider").exists())
-            self.assertTrue((root / "astrbot_plugin_opencode_go_dashboard").exists())
+            # The empty legacy directory is removed; the current one is kept.
+            self.assertFalse((root / "plugin_data" / "astrbot_plugin_opencode_provider").exists())
+            self.assertTrue(
+                (root / "plugin_data" / "astrbot_plugin_opencode_go_dashboard").exists()
+            )
 
     async def test_legacy_cleanup_noop_for_native_config(self):
         manager = _make_manager()
@@ -1003,7 +1005,7 @@ class HostTest(unittest.IsolatedAsyncioTestCase):
         before_saved = astrbot_config.saved
         with (
             tempfile.TemporaryDirectory() as tmp,
-            patch.object(plugin_main.StarTools, "get_data_dir", return_value=pathlib.Path(tmp)),
+            patch.object(plugin_main, "get_astrbot_data_path", return_value=tmp),
         ):
             await plugin.initialize()
         self.assertEqual(manager.deleted, [])

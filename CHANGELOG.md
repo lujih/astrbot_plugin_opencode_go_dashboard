@@ -2,6 +2,22 @@
 
 All notable changes to this plugin are documented here.
 
+## [0.5.3] - 2026-12-21
+
+AstrBot 插件文档规范适配（metadata / 配置 / 视图 Bridge / 存储 / 发布）。
+
+### Changed
+
+- 视图改用宿主注入的 `--astrbot-color-*` 主题 CSS tokens，删除手动的 `themeColors` 映射；
+  通过 `bridge.onContext` 响应标题与语言变化，深浅色切换由宿主维护的 `data-theme` 自动生效。
+- 旧数据目录读取改用文档推荐的 `astrbot.api.util.get_astrbot_data_path()`，不再依赖
+  `StarTools.get_data_dir()`，也不会因读取路径而创建目录。
+- `metadata.yaml` 补充 `social_link` 与 `links`（homepage / issues / documentation）；
+  `_conf_schema.json` 的 `api_key` hint 设为 `obvious_hint`。
+- 新增 `.gitattributes`：从 GitHub 源码归档中排除 `.github/`、`tests/`、`conftest.py`、
+  `pyproject.toml` 等仅开发用文件。
+- 版本号提升到 `0.5.3`。
+
 ## [0.5.2] - 2026-12-21
 
 ### Changed

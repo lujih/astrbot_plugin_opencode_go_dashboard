@@ -24,7 +24,8 @@ from pathlib import Path
 import httpx
 from astrbot.api import AstrBotConfig, logger
 from astrbot.api.event import AstrMessageEvent, filter
-from astrbot.api.star import Context, Star, StarTools
+from astrbot.api.star import Context, Star
+from astrbot.api.util import get_astrbot_data_path
 
 from .compat import (
     WEB_API_AVAILABLE,
@@ -276,13 +277,14 @@ class OpenCodeGoDashboardPlugin(Star):
     # -------------------------------------------------------------- lifecycle
     def _legacy_state_paths(self) -> list[tuple[str, Path]]:
         """Old provider-sync state files (current and pre-rename data dirs)."""
+        try:
+            root = Path(get_astrbot_data_path()) / "plugin_data"
+        except Exception:  # noqa: BLE001 - minimal host without the documented API
+            return []
         paths = []
         seen = set()
         for name in (PLUGIN_NAME, *LEGACY_PLUGIN_NAMES):
-            try:
-                path = StarTools.get_data_dir(name) / "native-models.json"
-            except Exception:  # noqa: BLE001 - data dir not available (tests/minimal host)
-                continue
+            path = root / name / "native-models.json"
             if str(path) not in seen:
                 seen.add(str(path))
                 paths.append((name, path))
@@ -310,8 +312,7 @@ class OpenCodeGoDashboardPlugin(Star):
                 )
                 continue
             if name != PLUGIN_NAME:
-                # get_data_dir() may create the directory; drop it again when
-                # the legacy plugin left nothing else behind.
+                # Drop the legacy directory when the old plugin left nothing else.
                 with contextlib.suppress(OSError):
                     state_path.parent.rmdir()
         plan = legacy_provider_state(host)

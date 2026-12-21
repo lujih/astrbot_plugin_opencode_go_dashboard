@@ -6,7 +6,7 @@ desc: |-
   在 WebUI 展示 5 小时 / 每周 / 每月额度窗口与近 7/30 天用量成本，并提供 /ocusage 命令。
   插件不注册任何提供商适配器、不导入或同步模型；旧版插件创建的 Go/Zen 提供商行会在首次加载时自动清理。
 author: lujih
-version: "0.5.2"
+version: "0.5.3"
 category: utility
 astrbot_version: ">=4.30.5,<5"
 tags:
@@ -16,6 +16,11 @@ tags:
   - 用量统计
   - Dashboard
 repo: "https://github.com/lujih/astrbot_plugin_opencode_go_dashboard"
+social_link: "https://github.com/lujih"
+links:
+  homepage: "https://github.com/lujih/astrbot_plugin_opencode_go_dashboard"
+  issues: "https://github.com/lujih/astrbot_plugin_opencode_go_dashboard/issues"
+  documentation: "https://github.com/lujih/astrbot_plugin_opencode_go_dashboard#readme"
 views:
   - name: usage
     target: plugin_page
