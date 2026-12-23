@@ -107,6 +107,9 @@ class _FakeEvent:
     def plain_result(self, text):
         return text
 
+    def image_result(self, image):
+        return ("image", image)
+
 
 class HostTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
@@ -882,38 +885,96 @@ class HostTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(keys_seen[-1], "env-key")
         await plugin.terminate()
 
-    async def test_ocusage_command_private_and_group_guard(self):
+    async def test_usage_command_hint_image_group_and_fallback(self):
         manager = _make_manager()
         self._reset()
         plugin, _, _ = _make_plugin(manager, dict(BASE_CONF))
-        calls: list[tuple[str, str | None]] = []
+        build_calls: list[tuple[str, bool, str | None]] = []
+        render_calls: list[tuple[object, object, object]] = []
+        render_state = {"mode": "image", "path": "mock-card.png"}
 
-        async def fake_api_get(url, key=None):
-            calls.append((url, key))
-            return USAGE_FIXTURE
+        windows = [
+            {
+                "key": "rolling",
+                "label": "5 小时",
+                "percent": 37.0,
+                "status": "ok",
+                "resets_at": "2026-12-15T10:00:00Z",
+            },
+            {
+                "key": "weekly",
+                "label": "每周",
+                "percent": 19.0,
+                "status": "ok",
+                "resets_at": "2026-12-21T00:00:00Z",
+            },
+            {
+                "key": "monthly",
+                "label": "每月",
+                "percent": 100.0,
+                "status": "rate-limited",
+                "resets_at": "2026-12-23T00:00:00Z",
+            },
+        ]
+        forecast = {"projected_percent": 28.0}
+        export = {"available": True, "days": [{"day": "2026-12-22", "cost_usd": 1.5}]}
 
-        with patch.object(plugin_main, "api_get", fake_api_get):
+        async def fake_build(range_key, force, key):
+            build_calls.append((range_key, force, key))
+            return {
+                "range": range_key,
+                "usage": {"usable": True, "windows": windows},
+                "forecast": forecast,
+                "usage_export": export,
+                "warnings": [],
+            }
+
+        async def fake_render(win, output_dir, *, forecast=None, export_info=None):
+            render_calls.append((win, forecast, export_info))
+            if render_state["mode"] == "error":
+                raise RuntimeError("renderer unavailable")
+            return render_state["path"] if render_state["mode"] == "image" else None
+
+        with (
+            patch.object(plugin, "_build_dashboard", fake_build),
+            patch.object(plugin_main, "render_quota_card", fake_render),
+        ):
+            # Private chat: immediate acknowledgement is yielded before slow work.
             replies = [reply async for reply in plugin.usage(_FakeEvent(""))]
-        self.assertEqual(len(replies), 1)
-        self.assertIn("5 小时", replies[0])
-        self.assertEqual(calls, [(USAGE, "mock-not-a-real-token")])
+            self.assertEqual(replies, ["主人稍等！马上给你查喵~", ("image", "mock-card.png")])
+            self.assertEqual(build_calls, [("7d", False, "mock-not-a-real-token")])
+            self.assertEqual(render_calls[-1], (windows, forecast, export))
 
-        calls.clear()
-        with patch.object(plugin_main, "api_get", fake_api_get):
+            # Group chat is allowed for every user; no admin/private guard.
+            build_calls.clear()
             replies = [reply async for reply in plugin.usage(_FakeEvent("123456"))]
-        self.assertEqual(len(replies), 1)
-        self.assertIn("私聊", replies[0])
-        self.assertEqual(calls, [])
-        self.assertFalse(hasattr(plugin, "setup"))  # /ocsetup removed
+            self.assertEqual(replies, ["主人稍等！马上给你查喵~", ("image", "mock-card.png")])
+            self.assertEqual(len(build_calls), 1)
 
-        # No plugin key and no native key -> helpful message, no request.
-        no_key = _make_plugin(manager, {"api_key": ""})[0]
-        with patch.object(plugin_main, "api_get", fake_api_get):
+            # Renderer failure falls back to useful normalized-window text.
+            render_state["mode"] = "error"
+            replies = [reply async for reply in plugin.usage(_FakeEvent("123456"))]
+            self.assertEqual(replies[0], "主人稍等！马上给你查喵~")
+            self.assertEqual(len(replies), 2)
+            self.assertIn("5 小时：已用 37%", replies[1])
+            self.assertIn("每月：已用 100%（已限流）", replies[1])
+
+            # Renderer returning None uses the same text fallback.
+            render_state["mode"] = "none"
+            replies = [reply async for reply in plugin.usage(_FakeEvent(""))]
+            self.assertEqual(len(replies), 2)
+            self.assertIn("每周：已用 19%", replies[1])
+
+            # Missing key -> helpful message only, no "please wait" hint, no lookup.
+            build_calls.clear()
+            no_key = _make_plugin(manager, {"api_key": ""})[0]
+            no_key._build_dashboard = fake_build
             replies = [reply async for reply in no_key.usage(_FakeEvent(""))]
-        self.assertEqual(replies[0], NO_KEY_MESSAGE)
-        self.assertIn("OpenCode Go", replies[0])
-        self.assertIn("api_key", replies[0])
-        self.assertFalse(calls)
+            self.assertEqual(replies, [NO_KEY_MESSAGE])
+            self.assertIn("OpenCode Go", replies[0])
+            self.assertIn("api_key", replies[0])
+            self.assertEqual(build_calls, [])
+        self.assertFalse(hasattr(plugin, "setup"))  # /ocsetup removed
 
     async def test_legacy_cleanup_removes_old_provider_rows(self):
         manager = _make_manager()

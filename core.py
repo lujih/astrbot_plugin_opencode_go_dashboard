@@ -10,15 +10,17 @@ versions of this plugin for one-time cleanup.
 
 from __future__ import annotations
 
+import calendar
 import csv
 import io
 import math
 import re
 from collections.abc import Mapping
 from datetime import date, datetime, timedelta, timezone
+from decimal import ROUND_HALF_UP, Decimal
 
 PLUGIN_NAME = "astrbot_plugin_opencode_go_dashboard"
-PLUGIN_VERSION = "0.5.3"
+PLUGIN_VERSION = "0.9.0"
 USER_AGENT = f"astrbot-opencode-go-dashboard/{PLUGIN_VERSION}"
 
 #: Upstream endpoints used by the dashboard and /ocusage.
@@ -182,6 +184,22 @@ def usage_text(data):
     u = data.get("usage") if isinstance(data, Mapping) else None
     if not isinstance(u, Mapping):
         return "未返回用量窗口，请在 OpenCode Console 查看。"
+    # Dashboard aggregation returns normalized windows; keep plain-text fallback
+    # (used when local PNG rendering is unavailable) working with both shapes.
+    if isinstance(u.get("windows"), list):
+        rows = []
+        for item in u["windows"]:
+            if not isinstance(item, Mapping):
+                continue
+            pct = _window_percent(item)
+            if pct is None:
+                continue
+            label = item.get("label") or str(item.get("key") or "额度")
+            status = "（已限流）" if item.get("status") == "rate-limited" else ""
+            reset = item.get("resets_at")
+            suffix = f" · 重置 {reset}" if isinstance(reset, str) else ""
+            rows.append(f"{label}：已用 {pct:.0f}%{status}{suffix}")
+        return "\n".join(rows) or "未返回有效用量窗口。"
     rows = []
     for name, label in USAGE_WINDOWS:
         value = u.get(name)
@@ -473,6 +491,138 @@ def summarize_usage(rows, range_key="7d", today=None) -> dict:
         "totals": totals,
         "top_models": top,
         "other": other,
+    }
+
+
+# --------------------------------------------------------------------------
+# Quota pace & month-end projection
+# --------------------------------------------------------------------------
+
+
+def _utc_iso(value: datetime) -> str:
+    return value.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def _shift_month(value: datetime, months: int) -> datetime:
+    """Shift a tz-aware datetime by whole months, clamping the day to month end."""
+    total = value.year * 12 + (value.month - 1) + months
+    year, month0 = divmod(total, 12)
+    month = month0 + 1
+    day = min(value.day, calendar.monthrange(year, month)[1])
+    return value.replace(year=year, month=month, day=day)
+
+
+def _round_half_up(value: float, digits: int = 1) -> float:
+    quant = Decimal("1").scaleb(-digits)
+    return float(Decimal(str(value)).quantize(quant, rounding=ROUND_HALF_UP))
+
+
+def usage_forecast(windows, rows=None, *, now: datetime | None = None) -> dict | None:
+    """Project the monthly quota used-% to the end of the current billing cycle.
+
+    Daily pace = current monthly used % / elapsed days since the cycle opened
+    (previous monthly reset), rounded half-up to 0.1%/day.  The projection
+    advances from today's used % at that rounded pace until ``monthly.resets_at``.
+
+    When usage-export rows are available, the actual leg is enriched with
+    daily cumulative points apportioned from real daily cost (the public
+    export only exposes cost/tokens, not historical quota percentages).
+
+    Returns ``None`` when no usable monthly window exists.
+    """
+    if not isinstance(windows, list):
+        return None
+    monthly = next(
+        (w for w in windows if isinstance(w, Mapping) and w.get("key") == "monthly"),
+        None,
+    )
+    if not monthly:
+        return None
+    pct = _window_percent(monthly)
+    reset_raw = monthly.get("resets_at")
+    if pct is None or not isinstance(reset_raw, str):
+        return None
+    try:
+        reset = datetime.fromisoformat(reset_raw.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if reset.tzinfo is None:
+        reset = reset.replace(tzinfo=timezone.utc)
+    reset = reset.astimezone(timezone.utc)
+    cycle_start = _shift_month(reset, -1)
+    now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    effective_now = max(cycle_start, min(now, reset))
+    elapsed_days = max(0.0, (effective_now - cycle_start).total_seconds() / 86400.0)
+    remaining_days = max(0.0, (reset - effective_now).total_seconds() / 86400.0)
+    cycle_days = max(0.0, (reset - cycle_start).total_seconds() / 86400.0)
+    current = float(pct)
+    raw_rate = current / elapsed_days if elapsed_days > 0 else 0.0
+    daily_rate = _round_half_up(raw_rate, 1) if elapsed_days > 0 else 0.0
+    projected = current + daily_rate * remaining_days
+
+    actual: list[dict] = [{"t": _utc_iso(cycle_start), "value": 0.0}]
+    used_cost_curve = False
+    by_day: dict[date, float] = {}
+    if isinstance(rows, list):
+        for row in rows:
+            if not isinstance(row, Mapping):
+                continue
+            day_raw = row.get("day")
+            if not isinstance(day_raw, str):
+                continue
+            try:
+                day = date.fromisoformat(day_raw[:10])
+                cost = float(row.get("cost_usd") or 0.0)
+            except (TypeError, ValueError):
+                continue
+            if not math.isfinite(cost) or cost < 0:
+                continue
+            if cycle_start.date() <= day <= effective_now.date():
+                by_day[day] = by_day.get(day, 0.0) + cost
+    total_cost = sum(by_day.values())
+    if total_cost > 0 and current > 0:
+        used_cost_curve = True
+        cumulative = 0.0
+        for day in sorted(by_day):
+            cost = by_day[day]
+            if cost <= 0:
+                continue
+            cumulative += cost
+            day_end = datetime(day.year, day.month, day.day, tzinfo=timezone.utc) + timedelta(
+                days=1
+            )
+            stamp = min(day_end, effective_now)
+            value = min(current, current * cumulative / total_cost)
+            if stamp <= cycle_start:
+                continue
+            if actual and actual[-1]["t"] == _utc_iso(stamp):
+                actual[-1]["value"] = round(value, 3)
+            else:
+                actual.append({"t": _utc_iso(stamp), "value": round(value, 3)})
+    now_point = {"t": _utc_iso(effective_now), "value": round(current, 3)}
+    if actual[-1]["t"] == now_point["t"]:
+        actual[-1] = now_point
+    else:
+        actual.append(now_point)
+    forecast = [
+        {"t": _utc_iso(effective_now), "value": round(current, 3)},
+        {"t": _utc_iso(reset), "value": round(projected, 2)},
+    ]
+    return {
+        "current_percent": round(current, 3),
+        "cycle_start": _utc_iso(cycle_start),
+        "reset_at": _utc_iso(reset),
+        "now": _utc_iso(effective_now),
+        "cycle_days": round(cycle_days, 3),
+        "elapsed_days": round(elapsed_days, 3),
+        "remaining_days": round(remaining_days, 3),
+        "raw_daily_rate": round(raw_rate, 4),
+        "daily_rate": round(daily_rate, 2),
+        "projected_percent": round(projected, 2),
+        "pace_basis": "rounded_half_up_0.1",
+        "cost_curve": used_cost_curve,
+        "actual": actual,
+        "forecast": forecast,
     }
 
 

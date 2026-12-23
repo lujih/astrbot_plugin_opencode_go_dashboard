@@ -13,6 +13,7 @@ from astrbot_plugin_opencode_go_dashboard.core import (
     native_go_keys,
     parse_usage_csv,
     summarize_usage,
+    usage_forecast,
     usage_payload,
     usage_text,
 )
@@ -389,6 +390,57 @@ class CoreTest(unittest.TestCase):
         self.assertIn("icon: views/usage/icon.svg", raw)
         self.assertTrue((metadata.parent / "views" / "usage" / "index.html").is_file())
         self.assertTrue((metadata.parent / "views" / "usage" / "icon.svg").is_file())
+
+    def test_usage_forecast_rounds_daily_pace_and_projects_to_reset(self):
+        from datetime import datetime, timezone
+
+        windows = [
+            {
+                "key": "rolling",
+                "label": "5 小时",
+                "percent": 0.0,
+                "status": "ok",
+                "resets_at": "2026-12-23T06:00:00Z",
+            },
+            {
+                "key": "weekly",
+                "label": "每周",
+                "percent": 5.0,
+                "status": "ok",
+                "resets_at": "2026-12-28T00:00:00Z",
+            },
+            {
+                "key": "monthly",
+                "label": "每月",
+                "percent": 3.0,
+                "status": "ok",
+                "resets_at": "2027-01-19T13:05:09Z",
+            },
+        ]
+        rows = [
+            {"day": "2026-12-20", "cost_usd": 0.69},
+            {"day": "2026-12-21", "cost_usd": 0.96},
+            {"day": "2026-12-22", "cost_usd": 1.60},
+        ]
+        forecast = usage_forecast(
+            windows, rows, now=datetime(2026, 12, 23, 0, 36, 32, tzinfo=timezone.utc)
+        )
+        self.assertIsNotNone(forecast)
+        self.assertEqual(forecast["daily_rate"], 0.9)
+        self.assertEqual(forecast["projected_percent"], 27.77)
+        self.assertTrue(forecast["cost_curve"])
+        self.assertEqual(forecast["actual"][0]["value"], 0.0)
+        self.assertEqual(forecast["actual"][-1]["value"], 3.0)
+        self.assertGreater(len(forecast["actual"]), 2)
+        self.assertEqual(forecast["forecast"][0]["value"], 3.0)
+        self.assertEqual(forecast["forecast"][-1]["value"], 27.77)
+
+    def test_usage_text_supports_dashboard_normalized_windows(self):
+        normalized = usage_payload(USAGE_FIXTURE)
+        normalized["windows"][0]["percent"] = 5.0
+        text = usage_text({"usage": normalized})
+        self.assertIn("5 小时：已用 5%", text)
+        self.assertIn("重置", text)
 
 
 if __name__ == "__main__":

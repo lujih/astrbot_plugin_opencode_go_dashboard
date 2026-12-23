@@ -2,6 +2,50 @@
 
 All notable changes to this plugin are documented here.
 
+## [0.9.0] - 2026-12-23
+
+**Official-style dark dashboard, chat PNG reports & usage analytics.**
+
+### Added
+
+- **OpenCode-style dark WebUI**: neutral charcoal surfaces with official-style horizontal quota
+  meters (used %, remaining %, detailed reset countdown) replacing the previous ring gauge and
+  duplicated status chips. The layout, typography and action buttons follow the official usage page.
+- **Month-end quota projection** (`usage_forecast` in `core.py`, exposed as top-level `forecast`):
+  computes the daily pace from elapsed days in the current monthly cycle, rounds it to `0.1%/day`
+  and projects to `monthly.resets_at`. WebUI shows a green actual leg, a yellow dashed forecast,
+  a hatched forecast area, `100%` monthly-limit line and `0/50/100/150%` scale, with hover/touch
+  readout. The actual leg uses daily cost shares from the full cached export when available.
+- **Daily usage analytics**: six KPI tiles (requests, input/output/cache tokens, estimated cost,
+  active-day average cost), cache hit rate
+  `cache_read / (input + cache_read + cache_write)`, and an interactive daily bar chart switchable
+  between cost, requests and tokens.
+- **Chat PNG quota reports** (`quota_card.py` + `quota_card_template.html`):
+  - `/查询额度` with aliases `/查询用量` and `/ocusage`; open to all users in private and group chat.
+  - Immediate acknowledgement before the slower aggregation/render, then a mobile-first
+    `900×1540` logical-px (@2x) PNG.
+  - Official-style progress meters, monthly projection chart, daily estimated-cost bars, token
+    composition bar, cache hit rate, KPIs and top model.
+  - Local Playwright Chromium screenshot of self-contained HTML/CSS/SVG (no remote t2i or CDN).
+    Falls back to `usage_text()` if rendering fails or no usable window exists; normalized-window
+    fallback is supported alongside the raw usage payload.
+- Public demo assets under `assets/` generated from mock/synthetic data.
+
+### Changed
+
+- `metadata.yaml` version `0.5.3` → `0.9.0`; description and README updated.
+- `/查询额度` yields the acknowledgement only when a key is configured. Rendering errors are
+  logged by exception type without exposing credentials.
+- `README.md` documents forecast/ cache-hit formulas, command permissions, privacy boundaries and
+  the `usage:read` degradation path.
+
+### Tests
+
+- Added core tests for forecast rounding/projection and normalized-window text fallback.
+- Added host tests for immediate hint → image ordering, group access, renderer failure fallback,
+  renderer `None` fallback and missing-key behavior.
+- Updated the expected plugin version in the metadata/User-Agent consistency test.
+
 ## [0.5.3] - 2026-12-21
 
 AstrBot 插件文档规范适配（metadata / 配置 / 视图 Bridge / 存储 / 发布）。

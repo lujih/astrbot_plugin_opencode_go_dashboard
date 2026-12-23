@@ -3,80 +3,123 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>OpenCode Go 额度</title>
+    <meta name="color-scheme" content="dark" />
+    <title>OpenCode Go 额度看板</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <main class="ocp-page">
-      <header class="ocp-header">
-        <div class="ocp-heading">
-          <div class="ocp-title-row">
-            <h1 id="page-title">OpenCode Go 额度</h1>
-            <span class="ocp-status" id="status-dot" data-status="idle" title="加载中" aria-live="polite"></span>
+    <div class="ocp-backdrop" aria-hidden="true">
+      <div class="ocp-aurora ocp-aurora-a"></div>
+      <div class="ocp-aurora ocp-aurora-b"></div>
+      <div class="ocp-aurora ocp-aurora-c"></div>
+    </div>
+
+    <main class="ocp-shell">
+      <header class="ocp-hero">
+        <div class="ocp-brand">
+          <div class="ocp-brand-text">
+            <h1><span id="page-title">额度看板</span></h1>
+            <p class="ocp-sub" id="page-sub">查看你的请求、tokens 用量、费用和月度预算。</p>
           </div>
-          <p class="ocp-sub" id="page-sub">5 小时 / 每周 / 每月额度与用量</p>
         </div>
-        <div class="ocp-actions">
-          <button class="ocp-btn" id="refresh" type="button">刷新数据</button>
+        <div class="ocp-hero-actions">
+          <span class="ocp-status" id="status-dot" data-status="idle" role="status" aria-live="polite">
+            <i aria-hidden="true"></i><span id="status-text">等待加载</span>
+          </span>
+          <button class="ocp-btn" id="refresh" type="button">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 10-2.34 5.66M20 4v7h-7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>刷新数据</span>
+          </button>
         </div>
       </header>
 
       <p class="ocp-banner" id="message" role="alert" hidden></p>
 
-      <section class="ocp-section" id="quota-section" aria-labelledby="quota-title">
-        <div class="ocp-section-head">
-          <h2 id="quota-title">额度窗口</h2>
-          <span class="ocp-muted" id="updated">尚未更新</span>
-        </div>
-        <div class="ocp-list" id="windows" aria-live="polite"></div>
-      </section>
-
-      <section class="ocp-section" id="export-section" aria-labelledby="export-title">
-        <div class="ocp-section-head">
-          <h2 id="export-title">用量概览</h2>
-          <div class="ocp-seg" id="range-switch" role="group" aria-label="统计范围"></div>
-        </div>
-        <div id="export-body">
-          <div class="ocp-stats" id="stats"></div>
-          <div class="ocp-grid-2">
-            <div class="ocp-panel">
-              <div class="ocp-panel-head">
-                <h3>每日用量</h3>
-                <span class="ocp-muted" id="chart-meta"></span>
-              </div>
-              <div class="ocp-chart" id="chart"></div>
+      <div class="ocp-bento">
+        <section class="ocp-card ocp-gauge-card" id="quota-section" aria-labelledby="quota-title">
+          <header class="ocp-card-head">
+            <div>
+              <p class="ocp-kicker">GO USAGE</p>
+              <h2 id="quota-title">额度窗口</h2>
             </div>
-            <div class="ocp-panel">
-              <div class="ocp-panel-head">
-                <h3>模型用量 Top</h3>
-                <span class="ocp-muted" id="top-meta"></span>
-              </div>
-              <div class="ocp-top" id="top-models"></div>
+            <span class="ocp-updated" id="updated">尚未更新</span>
+          </header>
+          <div class="ocp-gauge-body" id="windows" aria-live="polite"></div>
+        </section>
+
+        <section class="ocp-card ocp-chart-card" id="chart-section" aria-labelledby="chart-title">
+          <header class="ocp-card-head">
+            <div>
+              <h2 id="chart-title">月度额度已用 —</h2>
+              <p class="ocp-chart-sub" id="chart-sub">Go 用量 · 按当前速度推算至续费日</p>
+            </div>
+            <a class="ocp-usage-cta" href="https://opencode.ai/console/go" target="_blank" rel="noopener noreferrer">我的用量 ›</a>
+          </header>
+          <div class="ocp-chart" id="chart"></div>
+          <div class="ocp-forecast-footer">
+            <div class="ocp-forecast-rate">日均 <b id="forecast-rate">—</b></div>
+            <div class="ocp-chart-foot ocp-forecast-legend">
+              <span><i class="ocp-legend-solid"></i>用量</span>
+              <span><i class="ocp-legend-dashed"></i>预测</span>
+              <span><i class="ocp-legend-limit"></i>月度上限</span>
+              <span id="chart-meta"></span>
             </div>
           </div>
-        </div>
-        <p class="ocp-empty" id="export-empty" hidden></p>
-        <p class="ocp-footnote" id="export-footnote">
-          按 UTC 日期统计；用量导出数据可能滞后约 1 分钟。Top 模型默认按成本排序，成本为 0 时按请求数排序。
-        </p>
-      </section>
+        </section>
 
-      <section class="ocp-section" id="warnings-section" hidden>
-        <div class="ocp-panel ocp-warnings" id="warnings"></div>
-      </section>
+        <section class="ocp-card ocp-export-card" id="export-section" aria-labelledby="export-title">
+          <header class="ocp-card-head">
+            <div>
+              <p class="ocp-kicker">USAGE LEDGER</p>
+              <h2 id="export-title">用量概览</h2>
+            </div>
+            <div class="ocp-export-controls">
+              <span class="ocp-muted" id="top-meta"></span>
+              <div class="ocp-seg" id="range-switch" role="group" aria-label="统计范围"></div>
+            </div>
+          </header>
+          <div id="export-body">
+            <div class="ocp-stats" id="stats"></div>
+            <div class="ocp-insights">
+              <div class="ocp-daily">
+                <div class="ocp-subhead">
+                  <h3>每日用量走势</h3>
+                  <div class="ocp-seg" id="metric-switch" role="group" aria-label="每日用量指标"></div>
+                </div>
+                <div class="ocp-daily-chart" id="daily-chart"></div>
+              </div>
+              <div class="ocp-models">
+                <div class="ocp-subhead">
+                  <h3>模型用量 Top</h3>
+                  <span class="ocp-muted" id="top-basis"></span>
+                </div>
+                <div class="ocp-top" id="top-models"></div>
+              </div>
+            </div>
+            <p class="ocp-footnote" id="export-footnote">
+              Token 结构 = 缓存读取 / 输入 / 输出。按 UTC 日期统计，用量导出可能滞后约 1 分钟；Top 模型默认按成本排序，成本为 0 时按请求数排序。
+            </p>
+          </div>
+          <div class="ocp-locked" id="export-empty" hidden>
+            <div class="ocp-lock-icon" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none"><rect x="6.5" y="14" width="19" height="13" rx="4" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 14V10.5a5.5 5.5 0 0111 0V14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="20.3" r="2.1" fill="currentColor"/><path d="M16 21.6v2.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </div>
+            <div class="ocp-lock-copy">
+              <h3>用量明细未解锁</h3>
+              <p id="export-empty-text">当前 Key 没有 usage:read 权限。</p>
+              <p class="ocp-lock-hint">额度窗口与月度用量预测仍可正常使用。要查看近 7 / 30 天请求、Token 结构、成本、每日柱状图与模型排行，请在「模型提供商」的 OpenCode Go 来源填写具备 <b>Usage: Read</b> 的 Key，或在插件配置的 <code>api_key</code> 覆盖一个 Read only / Full access / service account Key。</p>
+            </div>
+          </div>
+        </section>
 
-      <footer class="ocp-footer">
-        <span class="ocp-muted" id="footer-note">数据来自 OpenCode 官方接口，不含 API Key</span>
-        <a class="ocp-link" href="https://opencode.ai/console/go" target="_blank" rel="noopener noreferrer">OpenCode Console ↗</a>
-      </footer>
-      <p class="ocp-hint">
-        单模型"预计可调用次数"、账户余额与发票仅 OpenCode Console 可见；本页展示官方公开 API 可获取的
-        额度窗口与近 7/30 天用量。
-      </p>
+        <section class="ocp-card ocp-warnings" id="warnings-section" hidden>
+          <div class="ocp-warnings-inner" id="warnings"></div>
+        </section>
+      </div>
+
     </main>
-    <noscript>
-      <p class="ocp-noscript">此页面需要启用 JavaScript 才能显示额度信息。</p>
-    </noscript>
+
+    <noscript><p class="ocp-noscript">此页面需要启用 JavaScript 才能显示额度信息。</p></noscript>
     <script type="module" src="./app.js"></script>
   </body>
 </html>
