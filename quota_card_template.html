@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:900px;height:1540px;overflow:hidden;background:#1b1b1b}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,"Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:#f2f2f2;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.frame{width:900px;height:1540px;padding:34px 42px 28px;background:#1b1b1b;display:flex;flex-direction:column}
+.content{display:flex;flex-direction:column;height:100%;min-height:0}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex:none;padding-bottom:18px;border-bottom:1px solid #343434}
+h1{font-size:38px;font-weight:600;letter-spacing:.01em;color:#f5f5f5;line-height:1.22}
+.page-sub{margin-top:6px;font-size:19px;color:#a3a3a3;line-height:1.4}
+.head-right{display:flex;flex-direction:column;align-items:flex-end;gap:9px;padding-top:4px}
+.status{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 15px;border-radius:999px;font-size:20px;font-weight:600;white-space:nowrap;border:1px solid}
+.status i{width:9px;height:9px;border-radius:50%;display:block;flex:none}
+.status.ok{color:#62d77b;background:#203126;border-color:#2e4f38}
+.status.ok i{background:#4ec96b}
+.status.warn{color:#e3b341;background:#332b1d;border-color:#57451f}
+.status.warn i{background:#e3b341}
+.status.danger{color:#ff8a80;background:#352222;border-color:#5a3030}
+.status.danger i{background:#f47067}
+.stamp{font-family:-apple-system,"Segoe UI",sans-serif;font-size:18px;color:#939393;white-space:nowrap}
+main{flex:1;min-height:0;display:flex;flex-direction:column;gap:16px;margin-top:18px}
+.panel{position:relative;border-radius:12px;overflow:hidden;background:#262626;border:1px solid #3a3a3a}
+
+/* ---- quota windows: official-style horizontal progress meters ---- */
+.quota-panel{flex:none;padding:20px 26px 22px}
+.quota-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.quota-head-title{display:flex;align-items:baseline;gap:14px}
+.go-tag{font-size:26px;font-weight:700;color:#d9eadc;letter-spacing:.01em}
+.renewal{font-size:21px;color:#a6a6a6}
+.manage-chip{font-size:19px;color:#ededed;background:#303030;border:1px solid #464646;border-radius:7px;padding:4px 16px;white-space:nowrap}
+.quota-rows{display:flex;flex-direction:column;gap:5px}
+.quota-row{display:flex;align-items:center;gap:22px;padding:8px 0}
+.quota-label{width:210px;flex:none;display:flex;flex-direction:column;gap:6px}
+.quota-label b{font-size:26px;font-weight:600;color:#f2f2f2;line-height:1.25;letter-spacing:.01em}
+.quota-label span{font-size:19px;color:#a3a3a3;line-height:1.3;white-space:nowrap}
+.quota-track{flex:1;height:11px;border-radius:999px;background:#555555;overflow:hidden}
+.quota-track span{display:block;height:100%;border-radius:inherit;min-width:0}
+.quota-used{width:126px;flex:none;text-align:right;font-size:22px;font-weight:500;color:#f0f0f0;white-space:nowrap;line-height:1.4}
+.limited-chip{display:inline-block;margin-left:5px;font-size:14px;font-weight:600;color:#ff8a80;border:1px solid #704040;background:#3a2424;padding:0 6px;border-radius:999px;vertical-align:2px}
+
+/* ---- monthly forecast: official dark chart language ---- */
+.forecast-panel{flex:1;min-height:0;display:flex;flex-direction:column;padding:19px 26px 15px}
+.forecast-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex:none}
+.forecast-head h2{font-size:31px;font-weight:600;color:#f5f5f5;letter-spacing:.01em;line-height:1.3}
+.forecast-desc{font-size:19px;color:#a3a3a3;margin-top:7px;line-height:1.45}
+.usage-cta{flex:none;font-size:20px;color:#ededed;background:#303030;border:1px solid #484848;border-radius:8px;padding:6px 15px;white-space:nowrap;margin-top:2px}
+.forecast-chart{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.forecast-svg{display:block;width:100%;height:auto;max-height:100%;overflow:visible}
+.forecast-empty{flex:1;display:flex;align-items:center;justify-content:center;color:#a3a3a3;font-size:20px}
+.forecast-footer{display:flex;flex-direction:column;gap:9px;flex:none;padding:0 4px}
+.forecast-rate{font-size:19px;color:#b0b0b0}
+.forecast-rate b{font-size:21px;font-weight:600;color:#f0f0f0}
+.chart-legend{display:flex;align-items:center;gap:25px;font-size:19px;color:#b9b9b9}
+.chart-legend span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.chart-legend i{display:inline-block;width:19px;height:0;border-top:4px solid #4ec96b;border-radius:2px}
+.chart-legend i.forecast{border-top-color:#e0ad32}
+.chart-legend i.limit{border-top:3px dashed #747474}
+.fc-disabled .forecast-head h2{color:#a3a3a3}
+
+/* ---- recently measured usage (export-powered) ---- */
+.recent-panel{flex:none;padding:17px 24px 15px}
+.recent-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.recent-head h2{font-size:25px;font-weight:600;color:#f0f0f0}
+.recent-head span{font-size:18px;color:#9a9a9a;white-space:nowrap}
+.daily-head{display:flex;align-items:baseline;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid #3a3a3a}
+.daily-head h3{font-size:21px;font-weight:600;color:#ededed}
+.daily-head span{font-size:16px;color:#999999}
+.daily-chart{margin-top:4px}
+.daily-svg{display:block;width:100%;height:auto;overflow:visible}
+.token-bar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:#4a4a4a;margin-top:11px;gap:1px}
+.token-bar span{display:block;height:100%}
+.token-legend{display:flex;gap:20px;flex-wrap:wrap;margin-top:8px;font-size:18px;color:#aeaeae}
+.token-legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.token-legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.token-legend b{font-family:"Segoe UI",sans-serif;font-weight:600;color:#e6e6e6}
+.token-legend .token-hit{margin-left:auto;color:#a8a8a8}
+.token-legend .token-hit b{color:#4ec96b;font-weight:600}
+.recent-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:11px}
+.recent-stat{border:1px solid #3f3f3f;border-radius:8px;background:#2e2e2e;padding:8px 12px 9px}
+.recent-stat span{display:block;font-size:17px;color:#a3a3a3;white-space:nowrap}
+.recent-stat b{display:block;font-family:"Segoe UI",sans-serif;font-size:26px;font-weight:600;color:#f2f2f2;line-height:1.3;margin-top:1px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.recent-foot{display:flex;justify-content:flex-start;margin-top:9px;font-size:17px;color:#9d9d9d;white-space:nowrap}
+.recent-foot b{font-family:Consolas,"SF Mono",Menlo,monospace;color:#d7d7d7;font-weight:500;margin-left:6px}
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="content">
+    <header>
+      <div>
+        <h1>额度看板</h1>
+        <div class="page-sub">额度窗口、月度用量预测与近期实测用量</div>
+      </div>
+      <div class="head-right">
+        <span class="status $status_key"><i></i>$status_text</span>
+        <div class="stamp">$stamp · UTC+8</div>
+      </div>
+    </header>
+    <main>
+      <section class="panel quota-panel">
+        <div class="quota-head">
+          <div class="quota-head-title"><span class="go-tag">Go</span><span class="renewal">$renewal</span></div>
+          <span class="manage-chip">管理</span>
+        </div>
+        <div class="quota-rows">$quota_rows</div>
+      </section>
+      <section class="panel forecast-panel $fc_has">
+        <div class="forecast-head">
+          <div><h2>月度额度已用 $fc_current%</h2><div class="forecast-desc">$fc_desc</div></div>
+          <span class="usage-cta">我的用量 ›</span>
+        </div>
+        $fc_body
+        <div class="forecast-footer">
+          <div class="forecast-rate">日均 <b>$fc_rate%/天</b></div>
+          <div class="chart-legend">
+            <span><i></i>用量</span>
+            <span><i class="forecast"></i>预测</span>
+            <span><i class="limit"></i>月度上限</span>
+          </div>
+        </div>
+      </section>
+      $recent_panel
+    </main>
+  </div>
+</div>
+</body>
+</html>

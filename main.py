@@ -48,9 +48,11 @@ from .core import (
     native_go_keys,
     parse_usage_csv,
     summarize_usage,
+    usage_forecast,
     usage_payload,
     usage_text,
 )
+from .quota_card import render_quota_card
 
 #: Timeout for upstream API requests.
 REQUEST_TIMEOUT = 20.0
@@ -665,11 +667,21 @@ class OpenCodeGoDashboardPlugin(Star):
                 export["reason"] = _export_error(exc)
                 warnings.append("用量导出：" + export["reason"])
 
+        # 4) Pace-based month-end projection.  Uses the full cached 90-day
+        # export rows (when available) to shape the actual leg; works from
+        # quota windows alone when export permission is missing.
+        try:
+            forecast = usage_forecast(usage.get("windows"), rows)
+        except Exception as exc:  # noqa: BLE001 - projection must not break the dashboard
+            logger.debug("OpenCode Go Dashboard: forecast failed: %s", type(exc).__name__)
+            forecast = None
+
         return {
             "generated_at": _utc_now_iso(),
             "range": range_key,
             "usage": usage,
             "usage_export": export,
+            "forecast": forecast,
             "warnings": warnings,
         }
 
@@ -702,23 +714,41 @@ class OpenCodeGoDashboardPlugin(Star):
         return error_response("API Key 在请求期间发生变化，请刷新后重试", status_code=409)
 
     # ---------------------------------------------------------------- commands
-    @staticmethod
-    def _in_group(event: AstrMessageEvent) -> bool:
-        getter = getattr(event, "get_group_id", None)
-        return bool(getter()) if callable(getter) else False
-
-    @filter.permission_type(filter.PermissionType.ADMIN)
-    @filter.command("ocusage")
+    @filter.command("查询额度", alias={"ocusage", "查询用量"})
     async def usage(self, event: AstrMessageEvent):
-        if self._in_group(event):
-            yield event.plain_result("为保护账户信息，请在私聊中使用 /ocusage。")
-            return
         key = self._api_key
         if not key:
             yield event.plain_result(NO_KEY_MESSAGE)
             return
+        # 立即返回提示，让等待查询/渲染的用户先看到反馈；随后再执行耗时的数据聚合与出图。
+        yield event.plain_result("主人稍等！马上给你查喵~")
         try:
-            output = usage_text(await self._get(USAGE, key))
+            # Reuse the cached aggregation so the picture can include pace-based
+            # forecasting and (when the key allows it) real 7-day usage export.
+            payload = await self._build_dashboard("7d", False, key)
+            usage_data = payload.get("usage") or {}
+            windows = usage_data.get("windows") or []
+            image = None
+            if windows:
+                try:
+                    output_dir = (
+                        Path(get_astrbot_data_path()) / "plugin_data" / PLUGIN_NAME / "cards"
+                    )
+                    image = await render_quota_card(
+                        windows,
+                        output_dir,
+                        forecast=payload.get("forecast"),
+                        export_info=payload.get("usage_export"),
+                    )
+                except Exception as exc:  # noqa: BLE001 - 出图失败回退文本
+                    logger.warning(
+                        "OpenCode Go Dashboard: quota card render failed (%s)",
+                        type(exc).__name__,
+                    )
+            if image:
+                yield event.image_result(image)
+                return
+            output = usage_text({"usage": usage_data})
         except Exception as exc:  # noqa: BLE001
             output = "用量查询失败：" + _friendly_error(exc)
         yield event.plain_result(output)
